@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react\&logoColor=black)](https://reactjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react\&logoColor=black)](https://reactjs.org/)
 [![Vercel](https://img.shields.io/badge/Deployed-Vercel-000000?logo=vercel\&logoColor=white)](https://care-sync-iota.vercel.app/)
 
 > **Accessible healthcare made simple.**
@@ -78,7 +78,7 @@ We welcome contributions of all sizes, including:
 
 ### Frontend
 
-* **React 18** – Component-based UI
+* **React 19** – Component-based UI
 * **Material UI (MUI)** – Modern, accessible UI components
 * **Bootstrap** – Grid system and layout utilities
 
@@ -157,7 +157,7 @@ changes to take effect. Never commit your real `.env` file — only
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `REACT_APP_MAP_API_KEY` | No | _(empty)_ | API key for a maps provider (e.g. Google Maps), reserved for future paid map integrations. The current Clinic Locator uses the free OpenStreetMap/Nominatim API and does **not** require this key, so it can be left blank for local development. |
-| `REACT_APP_API_BASE_URL` | No | `http://localhost:5000` | Base URL of the backend API, used as a prefix for backend requests if/when a backend is integrated. CareSync is currently a frontend-only app, so this is a forward-looking placeholder. |
+| `REACT_APP_API_BASE_URL` | No | `http://localhost:5000` | Base URL of the backend API, used as a prefix for backend requests if/when a backend is integrated. The repository also contains an Express backend under `server/`; configure this URL to point the frontend at that backend when using backend-backed features. |
 | `REACT_APP_ENABLE_ANALYTICS` | No | `false` | Feature flag to toggle analytics. Set to `true` to enable analytics-related behavior; left `false` by default for local development and privacy. |
 
 > **Note:** All three variables are currently **optional** — CareSync runs
