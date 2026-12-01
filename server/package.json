@@ -17,7 +17,7 @@
     "dotenv": "^16.4.5",
     "express": "^5.2.1",
     "helmet": "^8.2.0",
-    "http-proxy-middleware": "^4.1.1",
+    "http-proxy-middleware": "^4.2.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.24.1",
     "pdfkit": "^0.19.1",
