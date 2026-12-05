@@ -1,22 +1,52 @@
-# This workflow will triage pull requests and apply a label based on the
-# paths that are modified in the pull request.
-#
-# To use this workflow, you will need to set up a .github/labeler.yml
-# file with configuration.  For more information, see:
-# https://github.com/actions/labeler
+name: Pull Request Path Labels
 
-name: Labeler
-on: [pull_request_target]
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
 
 jobs:
   label:
-
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-
     steps:
-    - uses: actions/labeler@v4
-      with:
-        repo-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Apply labels based on changed paths
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100
+            });
+            const paths = files.map(({ filename }) => filename);
+            const rules = [
+              ['frontend', (path) => path.startsWith('src/') || path.startsWith('public/')],
+              ['backend', (path) => path.startsWith('server/')],
+              ['testing', (path) => /(^|\/)(tests?|__tests__)(\/|$)|\.(test|spec)\.[jt]sx?$/.test(path) || path.startsWith('.github/workflows/')],
+              ['documentation', (path) => /(^|\/)(README|CONTRIBUTING|CHANGELOG)(\.|$)/i.test(path) || path.startsWith('docs/')],
+              ['security', (path) => path === 'SECURITY.md' || path.startsWith('server/middleware/') || path.startsWith('.github/workflows/')]
+            ];
+            const candidates = rules
+              .filter(([, matches]) => paths.some(matches))
+              .map(([label]) => label);
+            const existing = await github.paginate(github.rest.issues.listLabelsForRepo, {
+              owner,
+              repo,
+              per_page: 100
+            });
+            const existingNames = new Set(existing.map(({ name }) => name.toLowerCase()));
+            const current = context.payload.pull_request.labels.map(({ name }) => name.toLowerCase());
+            const labels = candidates.filter((label) =>
+              existingNames.has(label) && !current.includes(label)
+            );
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pull_number, labels });
+            }
+            core.info(`Changed files: ${paths.length}; labels added: ${labels.join(', ') || 'none'}`);

@@ -1,4 +1,4 @@
-import API from './api';
+import API, { resolveApiBaseURL } from './api';
 import MockAdapter from 'axios-mock-adapter';
 import { validateUrl } from './sanitize';
 
@@ -14,6 +14,10 @@ describe('API interceptors', () => {
     mock = new MockAdapter(API);
     validateUrl.mockClear();
     localStorage.clear();
+  });
+
+  test('keeps API requests same-origin in production when no API URL is configured', () => {
+    expect(resolveApiBaseURL(undefined, 'production')).toBe('');
   });
 
   afterEach(() => {

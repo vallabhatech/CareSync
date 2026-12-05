@@ -135,16 +135,18 @@ app.use('/api/auth/register', authLimiter);
 
 // DB Connection
 const dbUri = process.env.MONGODB_URI;
-if (!dbUri) {
+if (!dbUri && process.env.NODE_ENV !== 'test') {
   console.error('Error: MONGODB_URI environment variable is not defined.');
   process.exit(1);
 }
-mongoose.connect(dbUri)
-  .then(() => console.log('MongoDB connected successfully'))
-  .catch((err) => {
-    console.error('MongoDB connection error:', err.message);
-    console.log('Ensure MongoDB service is running locally or check MONGODB_URI in server/.env');
-  });
+if (dbUri && process.env.NODE_ENV !== 'test') {
+  mongoose.connect(dbUri)
+    .then(() => console.log('MongoDB connected successfully'))
+    .catch((err) => {
+      console.error('MongoDB connection error:', err.message);
+      console.log('Ensure MongoDB service is running locally or check MONGODB_URI in server/.env');
+    });
+}
 
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -156,8 +158,6 @@ app.use('/api/health-metrics', require('./routes/healthMetrics'));
 app.use('/api/medical-documents', require('./routes/medicalDocuments'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/risk-assessment', require('./routes/riskAssessment'));
-app.use('/api/hospitals', require('./routes/hospitals'));
-app.use('/api/forums', require('./routes/forums'));
 app.use('/api/payments', require('./routes/payments'));
 app.use('/api/family', require('./routes/family'));
 app.use('/api/security', require('./routes/security'));

@@ -45,8 +45,8 @@ jobs:
         if: steps.eslint.outputs.exit_code != '0'
         run: exit 1
 
-  typecheck:
-    name: TypeScript Validation
+  build:
+    name: Frontend Build Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -61,21 +61,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run TypeScript type check
-        id: typecheck
+      - name: Build production frontend
+        id: build
         run: |
-          npx tsc --noEmit 2>&1 | tee tsc-output.txt
+          CI=true npm run build 2>&1 | tee build-output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
         continue-on-error: true
 
-      - name: Upload TypeScript results
+      - name: Upload build results
         uses: actions/upload-artifact@v4
         with:
-          name: tsc-results
-          path: tsc-output.txt
+          name: build-results
+          path: build-output.txt
 
-      - name: Fail if type errors
-        if: steps.typecheck.outputs.exit_code != '0'
+      - name: Fail if the production build fails
+        if: steps.build.outputs.exit_code != '0'
         run: exit 1
 
   test:
@@ -111,10 +111,30 @@ jobs:
         if: steps.tests.outputs.exit_code != '0'
         run: exit 1
 
+  backend-test:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --prefix server
+
+      - name: Run backend tests
+        run: npm test --prefix server -- --runInBand
+
   pr-comment:
     name: PR Feedback Comment
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test]
+    needs: [lint, build, test, backend-test]
     if: always()
     steps:
       - name: Download ESLint results
@@ -123,10 +143,10 @@ jobs:
           name: eslint-results
         continue-on-error: true
 
-      - name: Download TypeScript results
+      - name: Download build results
         uses: actions/download-artifact@v4
         with:
-          name: tsc-results
+          name: build-results
         continue-on-error: true
 
       - name: Download test results
@@ -147,20 +167,22 @@ jobs:
             };
 
             const lintOutput = readFile('eslint-output.txt');
-            const tscOutput = readFile('tsc-output.txt');
+            const buildOutput = readFile('build-output.txt');
             const testOutput = readFile('test-output.txt');
 
             const lintStatus = '${{ needs.lint.result }}' === 'success' ? '✅ Passed' : '❌ Failed';
-            const tscStatus = '${{ needs.typecheck.result }}' === 'success' ? '✅ Passed' : '❌ Failed';
+            const buildStatus = '${{ needs.build.result }}' === 'success' ? '✅ Passed' : '❌ Failed';
             const testStatus = '${{ needs.test.result }}' === 'success' ? '✅ Passed' : '❌ Failed';
+            const backendStatus = '${{ needs.backend-test.result }}' === 'success' ? '✅ Passed' : '❌ Failed';
 
             const body = `## 🤖 CI Pipeline Results
 
             | Check | Status |
             |-------|--------|
             | ESLint | ${lintStatus} |
-            | TypeScript | ${tscStatus} |
+            | Production build | ${buildStatus} |
             | Tests | ${testStatus} |
+            | Backend tests | ${backendStatus} |
 
             <details>
             <summary>📋 ESLint Output</summary>
@@ -171,10 +193,10 @@ jobs:
             </details>
 
             <details>
-            <summary>🔷 TypeScript Output</summary>
+            <summary>📦 Production Build Output</summary>
 
             \`\`\`
-            ${tscOutput}
+            ${buildOutput}
             \`\`\`
             </details>
 

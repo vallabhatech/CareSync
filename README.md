@@ -157,13 +157,16 @@ changes to take effect. Never commit your real `.env` file — only
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `REACT_APP_MAP_API_KEY` | No | _(empty)_ | API key for a maps provider (e.g. Google Maps), reserved for future paid map integrations. The current Clinic Locator uses the free OpenStreetMap/Nominatim API and does **not** require this key, so it can be left blank for local development. |
-| `REACT_APP_API_BASE_URL` | No | `http://localhost:5000` | Base URL of the backend API, used as a prefix for backend requests if/when a backend is integrated. The repository also contains an Express backend under `server/`; configure this URL to point the frontend at that backend when using backend-backed features. |
+| `REACT_APP_API_BASE_URL` | No | `http://localhost:5000` in development; same-origin in production | Base URL of the backend API. When unset in production, the frontend still renders and sends API requests to the same origin. Set it to the deployed Express backend URL to enable backend-backed features. |
 | `REACT_APP_ENABLE_ANALYTICS` | No | `false` | Feature flag to toggle analytics. Set to `true` to enable analytics-related behavior; left `false` by default for local development and privacy. |
 
 > **Note:** All three variables are currently **optional** — CareSync runs
 > locally with an unmodified `.env` (or no `.env` at all). They exist to
 > document the configuration surface and to support planned backend,
 > paid-maps, and analytics integrations.
+
+The live Vercel frontend can render without a configured backend URL.
+Backend-backed actions require a reachable Express API.
 
 ---
 
