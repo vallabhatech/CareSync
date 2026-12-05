@@ -6,22 +6,22 @@ const { isValidEmail } = require('../utils/validation');
 
 describe('Security test suite', () => {
   test('Prototype pollution is blocked by request sanitizer', async () => {
-    const payload = { __proto__: { hacked: true }, safe: 'ok' };
+    const payload = JSON.parse('{"__proto__":{"hacked":true},"safe":"ok"}');
     const res = await request(app).post('/__test/sanitize').send(payload).set('Accept', 'application/json');
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('safe', 'ok');
     // __proto__ should not be present in the returned body
-    expect(res.body).not.toHaveProperty('__proto__');
+    expect(Object.hasOwn(res.body, '__proto__')).toBe(false);
     // Ensure we didn't pollute Object.prototype
     expect(Object.prototype).not.toHaveProperty('hacked');
   });
 
   test('Header injection sanitized when echoed into response header', async () => {
     const malicious = 'value\r\nX-Injected: injected';
-    const res = await request(app).get('/__test/echo-header').set('X-Echo', malicious);
+    const res = await request(app).get('/?injection=' + encodeURIComponent(malicious));
     expect(res.status).toBe(200);
     // Response header must not contain raw CRLF sequences
-    const header = res.header['x-echo-response'];
+    const header = res.header['x-injection-response'];
     expect(header).toBeDefined();
     expect(/\r|\n/.test(header)).toBe(false);
   });
@@ -50,7 +50,7 @@ describe('Security test suite', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.role).toBe('user');
-    expect(res.body).not.toHaveProperty('__proto__');
+    expect(Object.hasOwn(res.body, '__proto__')).toBe(false);
     // Verify the sanitize pass itself did not pollute Object.prototype.
     expect(Object.prototype).not.toHaveProperty('isAdmin');
   });
@@ -66,8 +66,8 @@ describe('Security test suite', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user.name).toBe('alice');
-    expect(res.body.user).not.toHaveProperty('constructor');
-    expect(res.body).not.toHaveProperty('prototype');
+    expect(Object.hasOwn(res.body.user, 'constructor')).toBe(false);
+    expect(Object.hasOwn(res.body, 'prototype')).toBe(false);
     expect(Object.prototype).not.toHaveProperty('polluted');
   });
 

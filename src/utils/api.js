@@ -3,16 +3,18 @@ import { sanitizeConfig, validateAndNormalizeHeaders, validateUrl } from './sani
 
 const apiBaseURL = process.env.REACT_APP_API_BASE_URL;
 
-if (!apiBaseURL) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('REACT_APP_API_BASE_URL is required in production. Set it in your deployment environment.');
-  } else if (process.env.NODE_ENV === 'development') {
-    console.warn('REACT_APP_API_BASE_URL not set, defaulting to http://localhost:5000');
-  }
+export const resolveApiBaseURL = (configuredBaseURL, nodeEnvironment) =>
+  configuredBaseURL || (nodeEnvironment === 'production' ? '' : 'http://localhost:5000');
+
+if (!apiBaseURL && process.env.NODE_ENV === 'development') {
+  console.warn('REACT_APP_API_BASE_URL not set, defaulting to http://localhost:5000');
 }
 
 const API = axios.create({
-  baseURL: apiBaseURL || 'http://localhost:5000',
+  // An empty base URL keeps requests same-origin in production. This lets the
+  // static Vercel demo render without a separately deployed API; backend-backed
+  // features can use REACT_APP_API_BASE_URL when an API is available.
+  baseURL: resolveApiBaseURL(apiBaseURL, process.env.NODE_ENV),
   headers: {
     'Content-Type': 'application/json',     
   },

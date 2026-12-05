@@ -30,7 +30,7 @@ jobs:
           severity: CRITICAL,HIGH
           format: sarif
           output: trivy-results.sarif
-          exit-code: "0"
+          exit-code: "1"
 
       - name: Upload scan results to GitHub Security
         if: always() && hashFiles('trivy-results.sarif') != ''

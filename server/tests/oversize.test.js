@@ -12,10 +12,7 @@ describe('Oversized payload handling', () => {
       .set('Content-Type', 'application/json')
       .send({ data: largeString });
 
-    expect([413, 400]).toContain(res.status); // some environments surface as 400, but body parser should reject
-    // If 413 expected, message should indicate payload too large
-    if (res.status === 413) {
-      expect(res.body && res.body.message).toMatch(/payload/i);
-    }
+    expect(res.status).toBe(413);
+    expect(res.body && res.body.message).toMatch(/payload/i);
   });
 });

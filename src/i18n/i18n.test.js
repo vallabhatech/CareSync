@@ -79,23 +79,25 @@ describe('locale resource integrity', () => {
   test('all supported languages have identical key structures to English', () => {
     const enKeys = leafKeys(resources.en).sort();
     
-    SUPPORTED_LANGUAGES.forEach((lang) => {
-      if (lang.code === 'en') return;
+    SUPPORTED_LANGUAGES.filter((lang) => lang.code !== 'en').forEach((lang) => {
       const langKeys = leafKeys(resources[lang.code]).sort();
       expect(langKeys).toEqual(enKeys);
     });
   });
 
   test('no translation value is empty', () => {
+    const emptyValues = [];
     const check = (obj) => {
       Object.values(obj).forEach((v) => {
         if (v && typeof v === 'object') check(v);
-        else expect(String(v).trim().length).toBeGreaterThan(0);
+        else if (String(v).trim().length === 0) emptyValues.push(v);
       });
     };
     
     SUPPORTED_LANGUAGES.forEach((lang) => {
       check(resources[lang.code]);
     });
+
+    expect(emptyValues).toEqual([]);
   });
 });
